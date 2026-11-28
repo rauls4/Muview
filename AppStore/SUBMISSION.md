@@ -1,5 +1,13 @@
 # Muview: Mac App Store submission
 
+**Status (2026-11-28):** version 1.0, build 3 submitted for App Review, state WAITING_FOR_REVIEW.
+App Store Connect app ID 6840457184, name "Muview", SKU `muview`, free in 175 territories, age rating all
+None/No, privacy "Data Not Collected" published, China security-assessment and AIGC questions answered No,
+release set to automatic after approval. Listing text, screenshots, review notes and price were set through
+the App Store Connect API; the app record, privacy answer and China questions in the browser.
+When approved: listing is https://apps.apple.com/app/id6840457184. In the site repo set `APP_STORE_LIVE = True`
+and `APP_STORE_URL` in `tools/make_muview.py`, then redeploy.
+
 Everything App Store Connect asks for, in order. Build with `scripts/build-appstore.sh --upload`
 (bump `CURRENT_PROJECT_VERSION` in `project.yml` first for every upload).
 
