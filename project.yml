@@ -11,7 +11,9 @@ targets:
   Muview:
     type: application
     platform: macOS
-    sources: [Muview]
+    sources:
+      - path: Muview
+        excludes: ["*.entitlements"]
     dependencies:
       - package: cmark
         product: cmark-gfm
@@ -19,22 +21,24 @@ targets:
         product: cmark-gfm-extensions
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.muview.Muview
+        PRODUCT_BUNDLE_IDENTIFIER: com.silvadesign.muview
+        DEVELOPMENT_TEAM: JCPDNB5CL5
         PRODUCT_NAME: Muview
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
-        CODE_SIGN_STYLE: Manual
-        CODE_SIGN_IDENTITY: "-"
-        ENABLE_HARDENED_RUNTIME: NO
-        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        # Direct-download build. scripts/build-appstore.sh swaps in MuviewAppStore.entitlements.
+        CODE_SIGN_ENTITLEMENTS: Muview/Muview.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Muview/Info.plist
       properties:
         CFBundleDisplayName: Muview
         LSApplicationCategoryType: public.app-category.developer-tools
-        NSHumanReadableCopyright: ""
+        NSHumanReadableCopyright: "© 2026 Raul Silva. GPL-3.0."
+        ITSAppUsesNonExemptEncryption: false
         CFBundleDocumentTypes:
           - CFBundleTypeName: Markdown Document
             CFBundleTypeRole: Viewer

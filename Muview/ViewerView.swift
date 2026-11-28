@@ -17,6 +17,10 @@ struct ViewerView: View {
         } detail: {
             WebViewHost(webView: model.webView)
                 .ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .bottomTrailing) { SilvaDesignFooter() }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if model.needsFolderAccess { FolderAccessBar(model: model) }
+                }
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -46,6 +50,27 @@ struct ViewerView: View {
             if !isEmpty, columns == .detailOnly { columns = .all }
         }
         .frame(minWidth: 520, minHeight: 360)
+    }
+}
+
+/// Shown by the sandboxed build when images or files next to the document could not be read.
+private struct FolderAccessBar: View {
+    @ObservedObject var model: ViewerModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "photo.badge.exclamationmark")
+                .foregroundStyle(.secondary)
+            Text("Some images or linked files in this folder can't be shown yet.")
+                .font(.callout)
+                .lineLimit(2)
+            Spacer(minLength: 8)
+            Button("Allow Access…") { model.grantFolderAccess() }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 

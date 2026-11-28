@@ -53,7 +53,7 @@ enum Renderer {
             html += markdownHTML(body)
             return page(body: "<article class=\"doc\">\(html)</article>", url: url)
         case .svg:
-            let src = url?.absoluteString ?? ""
+            let src = url.map { LocalFileSchemeHandler.url(for: $0).absoluteString } ?? ""
             return page(body: "<div class=\"svgwrap\"><img src=\"\(escape(src))\" alt=\"\"></div>", url: url)
         case .html, .xml, .text:
             return sourcePage(kind: kind, text: text, url: url)
@@ -77,14 +77,10 @@ enum Renderer {
     }
 
     private static func page(body: String, url: URL?) -> String {
-        var base = ""
-        if let dir = url?.deletingLastPathComponent() {
-            base = "<base href=\"\(escape(dir.absoluteString))\">"
-        }
         let title = escape(url?.lastPathComponent ?? "Muview")
         return """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8">\(base)
+        <html><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>\(title)</title>
         <style>\(Style.css)</style>

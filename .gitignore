@@ -1,4 +1,6 @@
 build/
+build-mas/
+dist/
 *.xcodeproj
 Muview/Info.plist
 .DS_Store

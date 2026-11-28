@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 
 struct OutlineItem: Identifiable, Equatable {
@@ -19,6 +20,8 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
     @Published private(set) var mode: ViewMode
     @Published private(set) var outline: [OutlineItem] = []
     @Published private(set) var zoom: Double
+    /// True when the sandbox kept the page from reading images or files next to the document.
+    @Published private(set) var needsFolderAccess = false
 
     let url: URL?
     let kind: MarkupKind
@@ -27,9 +30,7 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
 
     private var text: String
     private var watcher: FileWatcher?
-    private let tempDir: URL
-    private var pageCounter = 0
-    private var currentPage: URL?
+    private let files = LocalFileSchemeHandler()
     private var pendingScroll: Double = 0
     private var samePagePaths: Set<String> = []
 
@@ -43,26 +44,26 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
         self.mode = kind.canRender ? .rendered : .source
         let saved = UserDefaults.standard.double(forKey: Self.zoomKey)
         self.zoom = saved > 0 ? saved : 1
-        self.webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-        self.tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Muview-\(UUID().uuidString)", isDirectory: true)
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(files, forURLScheme: LocalFileSchemeHandler.scheme)
+        self.webView = WKWebView(frame: .zero, configuration: config)
         super.init()
 
-        try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         webView.navigationDelegate = self
         webView.allowsMagnification = true
         webView.pageZoom = zoom
+        files.onDenied = { [weak self] in
+            guard let self, FolderAccess.isSandboxed, !self.needsFolderAccess else { return }
+            self.needsFolderAccess = true
+        }
 
         if let url {
+            FolderAccess.restore(for: url.deletingLastPathComponent())
             watcher = FileWatcher(url: url) { [weak self] in
                 Task { @MainActor in self?.reloadFromDisk() }
             }
         }
         load()
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: tempDir)
     }
 
     // MARK: Actions
@@ -85,6 +86,12 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
             self.pendingScroll = (value as? Double) ?? 0
             self.load()
         }
+    }
+
+    /// Asks for read access to the document's folder so its images and linked files can be shown.
+    func grantFolderAccess() {
+        guard let dir = url?.deletingLastPathComponent() else { return }
+        if FolderAccess.request(for: dir) { reloadFromDisk() }
     }
 
     func zoomIn() { setZoom(zoom + 0.1) }
@@ -130,37 +137,26 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
     // MARK: Loading
 
     private func load() {
-        let root = URL(fileURLWithPath: "/")
+        needsFolderAccess = false
         var paths: Set<String> = []
         if let url {
             paths.insert(url.standardizedFileURL.path)
             paths.insert(url.deletingLastPathComponent().standardizedFileURL.path)
         }
+        samePagePaths = paths
 
         // HTML documents are shown by WebKit directly so their own resources and scripts work.
-        if kind == .html, mode == .rendered, let url {
-            samePagePaths = paths
-            webView.loadFileURL(url, allowingReadAccessTo: root)
+        if showsOwnHTML, let url {
+            webView.load(URLRequest(url: LocalFileSchemeHandler.url(for: url)))
             return
         }
 
         let html = mode == .rendered
             ? Renderer.renderedPage(kind: kind, text: text, url: url)
             : Renderer.sourcePage(kind: kind, text: text, url: url)
-
-        if let old = currentPage { try? FileManager.default.removeItem(at: old) }
-        pageCounter += 1
-        let page = tempDir.appendingPathComponent("page-\(pageCounter).html")
-        do {
-            try html.write(to: page, atomically: true, encoding: .utf8)
-            currentPage = page
-            paths.insert(page.standardizedFileURL.path)
-            samePagePaths = paths
-            webView.loadFileURL(page, allowingReadAccessTo: root)
-        } catch {
-            samePagePaths = paths
-            webView.loadHTMLString(html, baseURL: url?.deletingLastPathComponent())
-        }
+        // The base URL makes relative images and links resolve next to the document.
+        let base = url.map { LocalFileSchemeHandler.url(for: $0.deletingLastPathComponent(), directory: true) }
+        webView.loadHTMLString(html, baseURL: mode == .rendered ? base : nil)
     }
 
     private var showsOwnHTML: Bool { kind == .html && mode == .rendered }
@@ -214,10 +210,10 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
             return
         }
 
-        if target.isFileURL {
-            let path = target.standardizedFileURL.path
+        if let fileURL = LocalFileSchemeHandler.fileURL(from: target) {
+            let path = fileURL.standardizedFileURL.path
             if let fragment = target.fragment, samePagePaths.contains(path) {
-                // In-page anchor. Generated pages use <base>, so resolve it ourselves.
+                // In-page anchor.
                 if showsOwnHTML {
                     decisionHandler(.allow, preferences)
                 } else {
@@ -226,16 +222,15 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
                 }
                 return
             }
-            var plain = URLComponents(url: target, resolvingAgainstBaseURL: true)
-            plain?.fragment = nil
-            plain?.query = nil
-            let fileURL = plain?.url ?? target
-            if FileManager.default.fileExists(atPath: fileURL.path) {
+            if FileManager.default.isReadableFile(atPath: path) {
                 if MarkupKind.opensInMuview(fileURL) {
                     NSDocumentController.shared.openDocument(withContentsOf: fileURL, display: true) { _, _, _ in }
                 } else {
                     NSWorkspace.shared.open(fileURL)
                 }
+            } else if FolderAccess.isSandboxed, !FileManager.default.fileExists(atPath: path) {
+                // Either missing or outside what the sandbox lets us see: offer folder access.
+                needsFolderAccess = true
             } else {
                 NSSound.beep()
             }
@@ -245,6 +240,117 @@ final class ViewerModel: NSObject, ObservableObject, WKNavigationDelegate {
 
         NSWorkspace.shared.open(target)
         decisionHandler(.cancel, preferences)
+    }
+}
+
+/// Serves local files to the web view through a private URL scheme. The app reads the bytes
+/// itself, so pages see exactly what Muview is allowed to read and nothing more.
+final class LocalFileSchemeHandler: NSObject, WKURLSchemeHandler {
+    static let scheme = "muview-local"
+    /// Called when a file exists in a place the sandbox will not let the app read.
+    var onDenied: (() -> Void)?
+
+    static func url(for fileURL: URL, directory: Bool = false) -> URL {
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = ""
+        var path = fileURL.standardizedFileURL.path
+        if directory, !path.hasSuffix("/") { path += "/" }
+        components.path = path
+        return components.url ?? fileURL
+    }
+
+    /// The file a link points at, for `file:` and Muview's own scheme; nil for anything else.
+    static func fileURL(from url: URL) -> URL? {
+        if url.isFileURL { return URL(fileURLWithPath: url.path) }
+        if url.scheme == scheme { return URL(fileURLWithPath: url.path) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let requestURL = task.request.url else {
+            task.didFailWithError(URLError(.badURL))
+            return
+        }
+        let fileURL = URL(fileURLWithPath: requestURL.path)
+        do {
+            let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+            let mime = UTType(filenameExtension: fileURL.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            let response = HTTPURLResponse(
+                url: requestURL, statusCode: 200, httpVersion: "HTTP/1.1",
+                headerFields: [
+                    "Content-Type": mime.hasPrefix("text/") ? "\(mime); charset=utf-8" : mime,
+                    "Content-Length": "\(data.count)",
+                    "Cache-Control": "no-store",
+                ])!
+            task.didReceive(response)
+            task.didReceive(data)
+            task.didFinish()
+        } catch {
+            let cocoa = error as NSError
+            if cocoa.domain == NSCocoaErrorDomain, cocoa.code == NSFileReadNoPermissionError {
+                onDenied?()
+            }
+            task.didFailWithError(error)
+        }
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+/// Remembers folders the user has allowed Muview to read. Only matters in the sandboxed
+/// (Mac App Store) build; the direct-download build can already read the user's files.
+enum FolderAccess {
+    private static let key = "folderBookmarks"
+    private static var active: Set<String> = []
+
+    static var isSandboxed: Bool {
+        ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
+    }
+
+    /// Re-activates a saved grant covering `dir` (the folder itself or any parent).
+    @discardableResult
+    static func restore(for dir: URL) -> Bool {
+        guard isSandboxed else { return true }
+        let target = dir.standardizedFileURL.path
+        if active.contains(where: { covers($0, target) }) { return true }
+        let saved = UserDefaults.standard.dictionary(forKey: key) as? [String: Data] ?? [:]
+        for (path, bookmark) in saved where covers(path, target) {
+            var stale = false
+            guard let url = try? URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope],
+                                     relativeTo: nil, bookmarkDataIsStale: &stale),
+                  url.startAccessingSecurityScopedResource() else { continue }
+            active.insert(path)
+            return true
+        }
+        return false
+    }
+
+    /// Shows an open panel on the document's folder; saving the choice makes it stick.
+    static func request(for dir: URL) -> Bool {
+        let panel = NSOpenPanel()
+        panel.directoryURL = dir
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Allow"
+        panel.message = "Allow Muview to read this folder so it can show the document's images and linked files."
+        guard panel.runModal() == .OK, let chosen = panel.url else { return false }
+        let path = chosen.standardizedFileURL.path
+        if let bookmark = try? chosen.bookmarkData(
+            options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+            includingResourceValuesForKeys: nil, relativeTo: nil) {
+            var saved = UserDefaults.standard.dictionary(forKey: key) as? [String: Data] ?? [:]
+            saved[path] = bookmark
+            UserDefaults.standard.set(saved, forKey: key)
+        }
+        _ = chosen.startAccessingSecurityScopedResource()
+        active.insert(path)
+        return covers(path, dir.standardizedFileURL.path)
+    }
+
+    private static func covers(_ granted: String, _ target: String) -> Bool {
+        target == granted || target.hasPrefix(granted.hasSuffix("/") ? granted : granted + "/")
     }
 }
 

@@ -8,7 +8,16 @@ struct MuviewApp: App {
             ViewerView(text: file.document.text, url: file.fileURL)
         }
         .defaultSize(width: 980, height: 760)
-        .commands { ViewerCommands() }
+        .commands {
+            AboutCommands()
+            ViewerCommands()
+            HelpCommands()
+        }
+
+        Window("Muview Help", id: HelpView.windowID) {
+            HelpView()
+        }
+        .defaultSize(width: 760, height: 720)
     }
 }
 

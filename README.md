@@ -18,6 +18,11 @@ A small, fast, native macOS viewer for markup files. Open a file, read it, and i
 - Find (⌘F), zoom (⌘+ / ⌘− / ⌘0), reload (⌘R), print or save as PDF (⌘P).
 - Links to other markup files open in Muview; web links open in your browser.
 - Light and dark appearance.
+- Built-in help (⌘?).
+
+## Download
+
+A signed and notarized build is at [silvadesign.com/muview](https://silvadesign.com/muview/).
 
 Code blocks are not syntax-highlighted yet.
 
@@ -33,9 +38,18 @@ xcodegen generate
 xcodebuild -project Muview.xcodeproj -scheme Muview -configuration Release -derivedDataPath build build
 ```
 
-The app lands in `build/Build/Products/Release/Muview.app`. Copy it to `/Applications` to use it with Finder's **Open With**.
+The app lands in `build/Build/Products/Release/Muview.app`. The project signs with the Silva Design team; to build under your own, change `DEVELOPMENT_TEAM` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`.
 
-The icon is drawn by a script; to regenerate the master image:
+Release builds:
+
+| Script | Result |
+|--------|--------|
+| `NOTARY_PROFILE=<profile> scripts/build-dmg.sh` | `dist/Muview-<version>.dmg`: universal, Developer ID signed, notarized. Not sandboxed. |
+| `scripts/build-appstore.sh [--upload]` | Sandboxed Mac App Store package, using `Muview/MuviewAppStore.entitlements`. |
+
+In the sandboxed build Muview can only read the file you open, so it asks once per folder before showing images stored next to a document.
+
+The icons are drawn by a script; to regenerate the app icon master image:
 
 ```bash
 swift Tools/make-icon.swift app icon.png
@@ -47,7 +61,9 @@ swift Tools/make-icon.swift app icon.png
 |------|---------|
 | `Muview/MuviewApp.swift` | App entry, read-only document type, menu commands |
 | `Muview/ViewerView.swift` | Window UI: outline, toolbar, web view host |
-| `Muview/ViewerModel.swift` | Loading, live reload, link handling, zoom, find, print |
+| `Muview/ViewerModel.swift` | Loading, live reload, link handling, zoom, find, print, local file access |
+| `Muview/Branding.swift` | About panel, Silva Design link, Help window |
+| `Muview/Help.md` | The built-in help guide |
 | `Muview/Renderer.swift` | Markdown to HTML, source highlighting, page template |
 | `Muview/Style.swift` | Stylesheet for rendered and source views |
 | `project.yml` | XcodeGen project definition |
