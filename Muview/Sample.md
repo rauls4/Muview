@@ -4,7 +4,7 @@ tags: [demo, markdown]
 ---
 # Muview sample
 
-A quick tour of what the **rendered** view handles. Jump to [the table](#a-table) or open the [source](Muview/Renderer.swift).
+A quick tour of what the **rendered** view handles. Jump to [the table](#a-table) or see the [source on GitHub](https://github.com/rauls4/Muview).
 
 ## Text
 

@@ -51,6 +51,12 @@ struct ViewerCommands: Commands {
     @FocusedObject private var model: ViewerModel?
 
     var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("Open Sample Document") {
+                guard let sample = Bundle.main.url(forResource: "Sample", withExtension: "md") else { return }
+                NSDocumentController.shared.openDocument(withContentsOf: sample, display: true) { _, _, _ in }
+            }
+        }
         CommandGroup(after: .sidebar) {
             Button(model?.mode == .source ? "Show Rendered" : "Show Source") {
                 model?.toggleMode()

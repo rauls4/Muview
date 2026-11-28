@@ -20,6 +20,7 @@ Muview is a viewer for markup files. It shows a file the way it is meant to be r
 - Drag a file onto the Muview icon in the Dock or in Finder.
 - In Finder, right-click a file and choose **Open With › Muview**.
 - **File › Open Recent** lists the files you opened lately.
+- **File › Open Sample Document** opens a short Markdown file that shows what Muview can do.
 
 Each file opens in its own window. You can merge windows into tabs with **Window › Merge All Windows**.
 
