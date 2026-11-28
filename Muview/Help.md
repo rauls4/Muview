@@ -13,6 +13,7 @@ Muview is a viewer for markup files. It shows a file the way it is meant to be r
 - [Making Muview the default app](#making-muview-the-default-app)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Privacy](#privacy)
+- [License](#license)
 
 ## Opening files
 
@@ -96,6 +97,14 @@ Files of that type then open in Muview when double-clicked and show the Muview d
 
 Muview collects nothing. It has no accounts, analytics or ads. It only uses the network when a document you open refers to something on the web, such as an image.
 
----
+## License
 
-Muview is made by [Silva Design](https://silvadesign.com) and is free software under the GNU General Public License, version 3. The source is at [github.com/rauls4/Muview](https://github.com/rauls4/Muview).
+Muview is made by [Silva Design](https://silvadesign.com). Copyright © 2026 Raul Silva.
+
+Muview is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+Muview is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+- **Help › License** shows the full text of the License.
+- **Help › Acknowledgements** lists the third-party software Muview includes.
+- The complete source code is at [github.com/rauls4/Muview](https://github.com/rauls4/Muview).

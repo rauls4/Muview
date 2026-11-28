@@ -1,3 +1,7 @@
+// Muview — a viewer for markup files.
+// Copyright (C) 2026 Raul Silva
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Foundation
 import cmark_gfm
 import cmark_gfm_extensions

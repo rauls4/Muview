@@ -28,7 +28,12 @@ Free (USD 0.00), all countries and regions.
 | Content rights | Does not contain third-party content |
 | Age rating | All answers None / No (4+) |
 | Privacy policy URL | https://silvadesign.com/muview/#privacy |
-| License agreement | Apple's standard EULA |
+| License agreement | Apple's standard EULA (see the note below) |
+
+**GPL note.** The App Store copy is supplied under Apple's standard EULA by the copyright holder; the same
+source is public under GPL-3.0-or-later, and the README carries a GPL section 7 additional permission that
+covers app-store distribution. The description must keep the sentence saying where the source is. Do not add
+GPL-only code from anyone else (no such permission) without their agreement; swift-cmark is BSD/MIT and fine.
 
 ## 4. App privacy
 
@@ -72,7 +77,7 @@ MADE FOR THE MAC
 PRIVATE
 Muview collects nothing. No account, no ads, no tracking.
 
-Muview is free and open source.
+Muview is free software. Its complete source code is available under the GNU General Public License, version 3 or later, at github.com/rauls4/Muview. Muview comes with no warranty.
 
 **Keywords**
 

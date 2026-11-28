@@ -1,3 +1,7 @@
+// Muview — a viewer for markup files.
+// Copyright (C) 2026 Raul Silva
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import SwiftUI
 import WebKit
 
@@ -14,11 +18,19 @@ struct AboutCommands: Commands {
             Button("About Muview") {
                 let style = NSMutableParagraphStyle()
                 style.alignment = .center
-                let credits = NSAttributedString(
+                let credits = NSMutableAttributedString(
                     string: "Silva Design",
                     attributes: [.link: SilvaDesign.url,
                                  .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold),
                                  .paragraphStyle: style])
+                // The notices the GPL asks an interactive program to show (section 5d).
+                credits.append(NSAttributedString(
+                    string: "\n\nMuview is free software: you can redistribute it and modify it under the "
+                        + "GNU General Public License, version 3 or later. It comes with ABSOLUTELY NO WARRANTY. "
+                        + "See Help › License for the full text.",
+                    attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+                                 .foregroundColor: NSColor.secondaryLabelColor,
+                                 .paragraphStyle: style]))
                 NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -62,6 +74,10 @@ struct HelpCommands: Commands {
             Button("Muview Help") { openWindow(id: HelpView.windowID) }
                 .keyboardShortcut("?", modifiers: .command)
             Button("Muview on the Web") { NSWorkspace.shared.open(HelpView.website) }
+            Button("Source Code") { NSWorkspace.shared.open(HelpView.source) }
+            Divider()
+            Button("License") { HelpView.openBundled("License") }
+            Button("Acknowledgements") { HelpView.openBundled("Acknowledgements") }
         }
     }
 }
@@ -70,6 +86,13 @@ struct HelpCommands: Commands {
 struct HelpView: View {
     static let windowID = "help"
     static let website = URL(string: "https://silvadesign.com/muview/")!
+    static let source = URL(string: "https://github.com/rauls4/Muview")!
+
+    /// Opens a text file shipped inside the app (the GPL text, third-party notices) in a Muview window.
+    static func openBundled(_ name: String) {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "txt") else { return }
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
+    }
 
     var body: some View {
         HelpWebView()

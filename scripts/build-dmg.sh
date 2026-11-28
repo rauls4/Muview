@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright (C) 2026 Raul Silva
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Direct-download build (outside the Mac App Store): dist/Muview-<version>.dmg
 #   - archives the Xcode project (universal, hardened runtime, not sandboxed)
 #   - exports with Developer ID Application signing

@@ -1,3 +1,7 @@
+// Muview — a viewer for markup files.
+// Copyright (C) 2026 Raul Silva
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Draws the Muview icons.
 // Usage: swift Tools/make-icon.swift app|document <out.png>
 import AppKit

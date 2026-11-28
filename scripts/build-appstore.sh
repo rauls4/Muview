@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright (C) 2026 Raul Silva
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Mac App Store build: sandboxed, signed .pkg, optionally uploaded.
 #   scripts/build-appstore.sh            # archive + export build/appstore/Muview.pkg
 #   scripts/build-appstore.sh --upload   # archive + export + upload to App Store Connect
