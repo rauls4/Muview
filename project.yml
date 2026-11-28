@@ -36,6 +36,8 @@ targets:
       path: Muview/Info.plist
       properties:
         CFBundleDisplayName: Muview
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: "Copyright © 2026 Raul Silva"
         ITSAppUsesNonExemptEncryption: false
